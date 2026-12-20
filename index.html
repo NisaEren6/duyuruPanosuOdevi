@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duyuru Panosu</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; }
+    header { background: #0f766e; color: white; padding: 24px 16px; text-align: center; }
+    main { max-width: 820px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    form { display: grid; gap: 10px; }
+    input, textarea, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    button { background: #0f766e; color: white; border: none; font-weight: 600; cursor: pointer; justify-self: start; }
+    button:hover { background: #115e59; }
+    .btn-del { background: #ef4444; padding: 6px 10px; font-size: 12px; }
+    .duyuru { border-left: 4px solid #0f766e; padding: 14px 16px; background: #f1f5f9; border-radius: 8px; margin-bottom: 12px; }
+    .duyuru.onemli { border-left-color: #dc2626; background: #fef2f2; }
+    .meta { font-size: 12px; color: #64748b; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #ccfbf1; color: #0f766e; }
+    .onemli .badge { background: #fecaca; color: #b91c1c; }
+    .filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Duyuru Panosu</h1>
+    <p>Güncel Ders ve Etkinlik Duyuruları</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Yeni Duyuru Ekle</h2>
+      <form id="duyuruForm">
+        <input type="text" id="baslik" placeholder="Duyuru başlığı" required />
+        <select id="kategori">
+          <option value="Genel">Genel</option>
+          <option value="Ödev">Ödev</option>
+          <option value="Önemli">Önemli</option>
+        </select>
+        <textarea id="icerik" rows="3" placeholder="Duyuru detayı..." required></textarea>
+        <button type="submit">Yayınla</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="filters">
+        <input type="text" id="arama" placeholder="Duyurularda ara..." style="flex:1;" />
+        <select id="filtreKategori">
+          <option value="Tümü">Tüm Kategoriler</option>
+          <option value="Genel">Genel</option>
+          <option value="Ödev">Ödev</option>
+          <option value="Önemli">Önemli</option>
+        </select>
+      </div>
+      <div id="duyuruList"></div>
+    </section>
+  </main>
+
+  <script>
+    let duyurular = [
+      { id: 1, baslik: "Final Projeleri Hakkında", kategori: "Önemli", tarih: "20 Aralık 2026", icerik: "Dönem projelerinin GitHub ve Vercel linkleri belirtilen son tarihe kadar sisteme yüklenmelidir." },
+      { id: 2, baslik: "12. Hafta Ödev Hatırlatması", kategori: "Ödev", tarih: "18 Aralık 2026", icerik: "Duyuru panosu uygulaması ve Araba Galerisi filtreleme güncellemeleri 27 Aralık'ta kapanacaktır." },
+      { id: 3, baslik: "Kütüphane Çalışma Saatleri", kategori: "Genel", tarih: "15 Aralık 2026", icerik: "Final haftası boyunca merkez kütüphane 24 saat açık olacaktır." }
+    ];
+
+    const listDiv = document.getElementById("duyuruList");
+    const aramaInput = document.getElementById("arama");
+    const filtreSelect = document.getElementById("filtreKategori");
+
+    function render() {
+      const q = aramaInput.value.toLowerCase();
+      const kat = filtreSelect.value;
+
+      const filtered = duyurular.filter(d => {
+        const matchKat = kat === "Tümü" || d.kategori === kat;
+        const matchQ = d.baslik.toLowerCase().includes(q) || d.icerik.toLowerCase().includes(q);
+        return matchKat && matchQ;
+      });
+
+      listDiv.innerHTML = filtered.map(d => `
+        <article class="duyuru ${d.kategori === 'Önemli' ? 'onemli' : ''}">
+          <div class="meta">
+            <span><span class="badge">${d.kategori}</span> · ${d.tarih}</span>
+            <button class="btn-del" onclick="duyuruSil(${d.id})">Sil</button>
+          </div>
+          <h3 style="margin:4px 0 6px;">${d.baslik}</h3>
+          <p style="margin:0; font-size:14px;">${d.icerik}</p>
+        </article>
+      `).join("") || "<p style='color:#64748b; font-size:14px;'>Uygun duyuru bulunamadı.</p>";
+    }
+
+    window.duyuruSil = function(id) {
+      duyurular = duyurular.filter(d => d.id !== id);
+      render();
+    };
+
+    document.getElementById("duyuruForm").addEventListener("submit", e => {
+      e.preventDefault();
+      duyurular.unshift({
+        id: Date.now(),
+        baslik: document.getElementById("baslik").value.trim(),
+        kategori: document.getElementById("kategori").value,
+        tarih: "20 Aralık 2026",
+        icerik: document.getElementById("icerik").value.trim()
+      });
+      e.target.reset();
+      render();
+    });
+
+    aramaInput.addEventListener("input", render);
+    filtreSelect.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
